@@ -2,7 +2,7 @@
 
 Hands-on Playwright test automation fundamentals — a companion project to [Learning Playwright 3X](https://github.com/SandeepG-QA/LearningPlayWright3X) that takes the JavaScript/TypeScript basics and applies them to real browser automation with [`@playwright/test`](https://playwright.dev/).
 
-Tests are organized as a progressive learning path under `tests/`, numbered from the basics through test annotations, locator commands, session storage, Allure reporting, multiple-element filtering, web tables, web selects and custom dropdowns, and frames/iframes, plus a `tests/Practice_Test/` folder for full end-to-end practice flows.
+Tests are organized as a progressive learning path under `tests/`, numbered from the basics through test annotations, locator commands, session storage, Allure reporting, multiple-element filtering, web tables, web selects and custom dropdowns, frames/iframes, keyboard/hover/drag-drop and context-menu interactions, JavaScript alerts and HTTP basic auth, and SVG handling — plus a `tests/Practice_Test/` folder for full end-to-end practice flows.
 
 ## Project Structure
 
@@ -17,6 +17,9 @@ Tests are organized as a progressive learning path under `tests/`, numbered from
 | `tests/07_WebTables/` | Web table automation — dynamic XPath row/column loops against `awesomeqa.com`, CSS-based row iteration, filtering many matches with `.filter({ hasText })`, CSS `:has()` row selection, and paging through a table with its Next button |
 | `tests/08_web_Select_Frames_Iframes/` | Web select dropdowns — selecting an option from a native `<select>`, plus standard and advanced custom dropdown components (trigger-based, searchable, multi, creatable, and async selects) |
 | `tests/09_Frame_Iframe/` | Frames and iframes — reading and filling a form inside an iframe, working with several named frames on one page, and chaining nested iframes |
+| `tests/10_Keyboard_Hover_Drag_Drop_Calender/` | Keyboard input and screenshots, hover menus, HTML5 drag-and-drop, mouse-coordinate drag-and-drop on a kanban board, and right-click context menus |
+| `tests/11_JS_Alerts/` | JavaScript alerts — handling `alert`, `confirm`, and `prompt` dialogs through `page.once('dialog', ...)`, plus HTTP basic auth |
+| `tests/12_Handle_SVG/` | Locating and interacting with SVG elements — counting and reading Flipkart's SVG icons, and clicking/reporting SVG shapes and bar-chart attributes on The Testing Academy |
 | `tests/Practice_Test/` | End-to-end practice flows — logging into the CURA healthcare demo app, signing into The Testing Academy app with XPath locators, validating the VWO/Wingify free-trial email error, automating a web table, scraping Flipkart search results across pages, running a create/search/delete employee flow on OrangeHRM, and filling out a validated QA profile form |
 
 ### `tests/01_Basics/`
@@ -128,6 +131,44 @@ Run this folder:
 npx playwright test tests/09_Frame_Iframe
 ```
 
+### `tests/10_Keyboard_Hover_Drag_Drop_Calender/`
+
+Keyboard input, hovering, drag-and-drop, and right-click interactions.
+
+| File | What it covers |
+|------|----------------|
+| `TestCase.spec.ts` | Keyboard input against `https://keycode.info` — presses `A`, `ArrowLeft`, and `Shift+0` with `page.keyboard.press()` and saves a screenshot after each key (`A.png`, `ArrowLeft.png`, `Shift+0.png`) before pausing |
+| `Hover_TestCase.spec.ts` | Hovering on SpiceJet (`https://www.spicejet.com/`) — hovers the exact `Add-ons` text to reveal its menu, then clicks `FlyEarly` and pauses |
+| `Drag_Drop.spec.ts` | Standard HTML5 drag-and-drop on the-internet (`https://the-internet.herokuapp.com/drag_and_drop`) — swaps `#column-a` and `#column-b` with `columnA.dragTo(columnB)` |
+| `Advance_Drag_Drop.spec.ts` | Manual mouse-coordinate drag-and-drop on The Testing Academy kanban board (`https://app.thetestingacademy.com/playwright/widgets/dnd`) — reads `boundingBox()` of the `#card-write-spec` card and the `[data-status="review"]` column, then moves the mouse to each box's centre with `mouse.move`/`down`/`up` |
+| `Context_Drag_Drop.spec.ts` | Right-click context menu on The Testing Academy (`https://app.thetestingacademy.com/playwright/widgets/context-menu`) — opens `span.context-menu-one` with `click({ button: 'right' })`, logs every option with `allInnerTexts()`, and clicks the exact `Copy` option |
+
+### `tests/11_JS_Alerts/`
+
+Handling browser dialogs — the key idea is registering a `page.once('dialog', ...)` handler *before* the action that triggers the dialog, then calling `accept()` or `dismiss()` in it.
+
+| File | What it covers |
+|------|----------------|
+| `JS_Alert.spec.ts` | Three `test.describe('JavaScript Alerts')` cases against `https://the-internet.herokuapp.com/javascript_alerts`, all using a `beforeEach` navigation — (1) **alert**: asserts the type/message `I am a JS Alert` and accepts it; (2) **confirm**: asserts type `confirm` and message `I am a JS Confirm`, accepts, and asserts `#result` reads `You clicked: Ok`; (3) **prompt**: asserts type `prompt` and an empty `defaultValue()`, accepts with the text ` I am learning on PlayWright`, and asserts `#result` reads the entered text |
+| `Basic_Auth.spec.ts` | HTTP basic auth against `the-internet.herokuapp.com/basic_auth` — navigates to the protected URL and pauses (credentials are supplied by the browser's auth dialog so the request can be inspected) |
+
+### `tests/12_Handle_SVG/`
+
+SVG is markup, not a bitmap, so its elements are ordinary locators (`page.locator('svg')`, `#circle-red`, `.bar`) that can be clicked, counted, and read for attributes.
+
+| File | What it covers |
+|------|----------------|
+| `SVG_TestCase.spec.ts` | SVG on Flipkart search (`https://www.flipkart.com/search`) — types `macmini` into `input[name="q"]`, clicks `page.locator('svg').first()`, waits for the first product title (XPath over `data-id` prefixes `CPU`/`ACC`/`COM`/`MP`) to be visible, then counts the titles and logs each one |
+| `SVG_Advance_TestCase.spec.ts` | A `test.describe('SVG handling')` against The Testing Academy SVG widgets (`https://app.thetestingacademy.com/playwright/widgets/svg/`) — clicks the `#circle-red` shape and asserts `#shapes-output` contains `circle-red`, clicks the Q3 bar by role (`getByRole('button', { name: /Q3 bar/ })`), selects the `4 stars` radio, then resolves every `.bar` with `.all()` and logs each bar's `data-quarter` and `height` attributes |
+
+Run these folders:
+
+```bash
+npx playwright test tests/10_Keyboard_Hover_Drag_Drop_Calender
+npx playwright test tests/11_JS_Alerts
+npx playwright test tests/12_Handle_SVG
+```
+
 ### `tests/Practice_Test/`
 
 | File | What it covers |
@@ -151,6 +192,8 @@ npx playwright test tests/Practice_Test
 | File | What it covers |
 |------|----------------|
 | `abc.png` | Screenshot of The Testing Academy homepage captured while working through the practice login flow |
+| `A.png`, `ArrowLeft.png`, `Shift+0.png` | Screenshots written by `tests/10_Keyboard_Hover_Drag_Drop_Calender/TestCase.spec.ts` — one per key press (`A`, `ArrowLeft`, `Shift+0`) against keycode.info |
+| `probe.cjs` | A standalone debugging script (not a spec) — drives the same iframe registration form as `tests/09_Frame_Iframe/iFrame_TestCase.spec.ts` headlessly, logs the radio-button element details with `evaluate()` and the submitted `#vehicle-output` HTML/text, then closes the browser |
 | `Utils/CustomReporter.ts` | The custom TTA (The Testing Academy) HTML reporter — a real-time `Reporter` implementation that writes a self-refreshing report to `tta-report/report_<runId>.html` (see Reporting below) |
 | `template/template.spec.ts` | A starter spec scaffold — imports `test`/`expect`/`Locator`, opens a page and calls `page.pause()`, ready to be copied when beginning a new test |
 | `.envexample` | Template for the local environment file — lists the credential keys the session-storage script expects: `VWO_USER` and `VWO_PASS`. Copy it to `.env` and fill in real values (`.env` itself is gitignored) |
@@ -239,6 +282,9 @@ npx playwright test tests/06_Multiple_Element_Filter
 npx playwright test tests/07_WebTables
 npx playwright test tests/08_web_Select_Frames_Iframes
 npx playwright test tests/09_Frame_Iframe
+npx playwright test tests/10_Keyboard_Hover_Drag_Drop_Calender
+npx playwright test tests/11_JS_Alerts
+npx playwright test tests/12_Handle_SVG
 ```
 
 Run a single spec file:
@@ -341,4 +387,13 @@ node tests/04_Session_Storage/SessionStorage.ts
 | Typing a `FrameLocator` and locating elements within a frame | `tests/09_Frame_Iframe/iFrame_TestCase.spec.ts`, `tests/09_Frame_Iframe/multi_iFrame_TestCase.spec.ts` |
 | Enumerating frames and reading their attributes | `tests/09_Frame_Iframe/multi_iFrame_TestCase.spec.ts` (`page.locator('//frame').all()`, `getAttribute('name')` / `getAttribute('src')`) |
 | Chaining nested frame locators | `tests/09_Frame_Iframe/nested_iFrame_TestCase.spec.ts` |
+| Keyboard input and per-key screenshots | `tests/10_Keyboard_Hover_Drag_Drop_Calender/TestCase.spec.ts` (`keyboard.press`, `page.screenshot`) |
+| Hovering to reveal a menu | `tests/10_Keyboard_Hover_Drag_Drop_Calender/Hover_TestCase.spec.ts` (`hover()`) |
+| Drag-and-drop with `dragTo()` | `tests/10_Keyboard_Hover_Drag_Drop_Calender/Drag_Drop.spec.ts` |
+| Mouse-coordinate drag-and-drop | `tests/10_Keyboard_Hover_Drag_Drop_Calender/Advance_Drag_Drop.spec.ts` (`boundingBox`, `mouse.move`/`down`/`up`) |
+| Right-click context menu | `tests/10_Keyboard_Hover_Drag_Drop_Calender/Context_Drag_Drop.spec.ts` (`click({ button: 'right' })`) |
+| Handling `alert` / `confirm` / `prompt` dialogs | `tests/11_JS_Alerts/JS_Alert.spec.ts` (`page.once('dialog', ...)`, `accept()`, `defaultValue()`, `type()`, `message()`) |
+| HTTP basic auth | `tests/11_JS_Alerts/Basic_Auth.spec.ts` |
+| Locating and clicking SVG elements | `tests/12_Handle_SVG/SVG_TestCase.spec.ts`, `tests/12_Handle_SVG/SVG_Advance_TestCase.spec.ts` (`page.locator('svg')`, `#circle-red`) |
+| Reading SVG attributes | `tests/12_Handle_SVG/SVG_Advance_TestCase.spec.ts` (`.bar` → `getAttribute('data-quarter')` / `getAttribute('height')`) |
 | Starter spec scaffold | `template/template.spec.ts` |
