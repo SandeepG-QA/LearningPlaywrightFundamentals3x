@@ -2,7 +2,7 @@
 
 Hands-on Playwright test automation fundamentals — a companion project to [Learning Playwright 3X](https://github.com/SandeepG-QA/LearningPlayWright3X) that takes the JavaScript/TypeScript basics and applies them to real browser automation with [`@playwright/test`](https://playwright.dev/).
 
-Tests are organized as a progressive learning path under `tests/`, numbered from the basics through test annotations, locator commands, session storage, Allure reporting, multiple-element filtering, web tables, web selects and custom dropdowns, frames/iframes, keyboard/hover/drag-drop and context-menu interactions, JavaScript alerts and HTTP basic auth, and SVG handling — plus a `tests/Practice_Test/` folder for full end-to-end practice flows.
+Tests are organized as a progressive learning path under `tests/`, numbered from the basics through test annotations, locator commands, session storage, Allure reporting, multiple-element filtering, web tables, web selects and custom dropdowns, frames/iframes, keyboard/hover/drag-drop and context-menu interactions, JavaScript alerts and HTTP basic auth, SVG handling (including an interactive India map), Shadow DOM widgets with nested hosts, and single/multiple file uploads — plus a `tests/Practice_Test/` folder for full end-to-end practice flows.
 
 ## Project Structure
 
@@ -19,8 +19,10 @@ Tests are organized as a progressive learning path under `tests/`, numbered from
 | `tests/09_Frame_Iframe/` | Frames and iframes — reading and filling a form inside an iframe, working with several named frames on one page, and chaining nested iframes |
 | `tests/10_Keyboard_Hover_Drag_Drop_Calender/` | Keyboard input and screenshots, hover menus, HTML5 drag-and-drop, mouse-coordinate drag-and-drop on a kanban board, and right-click context menus |
 | `tests/11_JS_Alerts/` | JavaScript alerts — handling `alert`, `confirm`, and `prompt` dialogs through `page.once('dialog', ...)`, plus HTTP basic auth |
-| `tests/12_Handle_SVG/` | Locating and interacting with SVG elements — counting and reading Flipkart's SVG icons, and clicking/reporting SVG shapes and bar-chart attributes on The Testing Academy |
-| `tests/Practice_Test/` | End-to-end practice flows — logging into the CURA healthcare demo app, signing into The Testing Academy app with XPath locators, validating the VWO/Wingify free-trial email error, automating a web table, scraping Flipkart search results across pages, running a create/search/delete employee flow on OrangeHRM, and filling out a validated QA profile form |
+| `tests/12_Handle_SVG/` | Locating and interacting with SVG elements — counting and reading Flipkart's SVG icons, clicking/reporting SVG shapes and bar-chart attributes on The Testing Academy, and clicking a state on an interactive SVG country map |
+| `tests/13_Shadow_DOM/` | Shadow DOM widgets — reaching elements inside custom elements, driving a nested counter, and filling inputs inside a shadow host nested within another shadow host |
+| `tests/14_FileUpload/` | File uploads — a single file from disk, multiple files from disk, the same multiple upload built entirely in memory as `Buffer`s, plus the fixture files those tests use |
+| `tests/Practice_Test/` | End-to-end practice flows — logging into the CURA healthcare demo app, signing into The Testing Academy app with XPath locators, validating the VWO/Wingify free-trial email error, automating a web table, scraping Flipkart search results across pages, running a create/search/delete employee flow on OrangeHRM, filling out a validated QA profile form, logging into Applitools and summing transaction amounts, navigating a hover menu, uploading a profile picture to TTA with a reused session, and practising SelectorsHub shadow-DOM inputs |
 
 ### `tests/01_Basics/`
 
@@ -160,6 +162,8 @@ SVG is markup, not a bitmap, so its elements are ordinary locators (`page.locato
 |------|----------------|
 | `SVG_TestCase.spec.ts` | SVG on Flipkart search (`https://www.flipkart.com/search`) — types `macmini` into `input[name="q"]`, clicks `page.locator('svg').first()`, waits for the first product title (XPath over `data-id` prefixes `CPU`/`ACC`/`COM`/`MP`) to be visible, then counts the titles and logs each one |
 | `SVG_Advance_TestCase.spec.ts` | A `test.describe('SVG handling')` against The Testing Academy SVG widgets (`https://app.thetestingacademy.com/playwright/widgets/svg/`) — clicks the `#circle-red` shape and asserts `#shapes-output` contains `circle-red`, clicks the Q3 bar by role (`getByRole('button', { name: /Q3 bar/ })`), selects the `4 stars` radio, then resolves every `.bar` with `.all()` and logs each bar's `data-quarter` and `height` attributes |
+| `SVG_Advance_Map_TC.spec.ts` | The interactive India map on SimpleMaps (`https://simplemaps.com/svg/country/in`) — selects the state paths with an XPath that filters SVG nodes by namespace, `//div[@id='admin1_map_holder']//*[name()='svg']//*[name()='path' and contains(@class,'sm_state')]`, resolves them with `.all()`, logs each `class`, clicks the one whose class includes `INUP` (Uttar Pradesh), then pauses |
+| `SVG_Advance_Map_TC.Optimized.spec.ts` | The leaner version of the same map — takes every `path` on the page with `page.locator('path').all()`, skips the ones with no `class` attribute, logs each class, and clicks the state whose class *ends with* `UP`, with no XPath namespace work and no pause |
 
 Run these folders:
 
@@ -167,6 +171,39 @@ Run these folders:
 npx playwright test tests/10_Keyboard_Hover_Drag_Drop_Calender
 npx playwright test tests/11_JS_Alerts
 npx playwright test tests/12_Handle_SVG
+```
+
+### `tests/13_Shadow_DOM/`
+
+Elements inside a shadow root are hidden from CSS/XPath selectors, but Playwright's locators pierce shadow boundaries automatically — so the same `getByTestId`/`locator` calls work on markup inside a custom element.
+
+| File | What it covers |
+|------|----------------|
+| `Shadow_DOM_TC.spec.ts` | Shadow DOM widgets on `https://app.thetestingacademy.com/playwright/widgets/shadow-dom` — a `beforeEach` opens the page, then one test drives three nested scenarios: it fills the login card (`page.getByTestId('card-account-card')` → `input[name="email"]` / `input[name="password"]`), submits via `card.getByTestId('card-account-submit')`, and asserts `card-account-status` contains the email; it clicks `Increment` twice on the counter card (`counter-cart`) and asserts `counter-value` reads `5`; and it fills the doubly nested host (`nested-host`) using `card-inside-email` / `card-inside-password` / `card-inside-submit` before pausing |
+
+Run this folder:
+
+```bash
+npx playwright test tests/13_Shadow_DOM
+```
+
+### `tests/14_FileUpload/`
+
+Uploading files with `setInputFiles()` — either real paths built from `__dirname`, or in-memory objects when you don't want fixtures on disk.
+
+| File | What it covers |
+|------|----------------|
+| `FileUpload_TC.spec.ts` | Single upload on the-internet (`https://the-internet.herokuapp.com/upload`) — builds an absolute path with `path.resolve(__dirname, 'testdata.txt')`, passes it to `setInputFiles('#file-upload')`, clicks the `Upload` button, and asserts `#uploaded-files` reads `testdata.txt` before pausing |
+| `Single_FileUpload_TC.spec.ts` | The Test Academy variant (`http://app.thetestingacademy.com/playwright/widgets/upload-download`) — the same `path.resolve` + `setInputFiles('#single-upload', filePath)` pattern with the local `testdata.txt`, then pauses |
+| `Multiple_FileUpload_Disk_TC.spec.ts` | Multiple files **from disk** on PatternFly (`https://www.patternfly.org/components/file-upload/multiple-file-upload/`) — builds two paths with `path.join(__dirname, 'file1.jpg')` / `file2.jpg`, passes the array to `setInputFiles([filePath1, filePath2])` on the multi-upload input, and asserts the upload area lists both names |
+| `Multiple_FileUpload_TC.spec.ts` | Multiple files **with nothing on disk** — sends the same two files as in-memory objects (`{ name, mimeType, buffer: Buffer.from(...) }`) so the test needs no fixture files, then pauses |
+| `testdata.txt` | The 33-byte text fixture uploaded by `FileUpload_TC.spec.ts` and `Single_FileUpload_TC.spec.ts` |
+| `file1.jpg`, `file2.jpg` | Placeholder image fixtures (empty files) used by `Multiple_FileUpload_Disk_TC.spec.ts` — the test only checks that the names appear in the upload area |
+
+Run this folder:
+
+```bash
+npx playwright test tests/14_FileUpload
 ```
 
 ### `tests/Practice_Test/`
@@ -180,8 +217,13 @@ npx playwright test tests/12_Handle_SVG
 | `FlipkartAutomate.spec.ts` | "Automate Flipkart" — a real e-commerce scrape: dismisses the login modal with `getByRole('button', { name: '✕' })`, searches the `input[name='q']` box for `"DSLR Camera"`, presses `Enter`, asserts the resulting search URL with `toHaveURL`, then pages through the results while the `Next` link stays enabled — logging each product name (`div.RG5Slk`) and price (`div.hZ3P6w.DeU9vF`) |
 | `OrangeOHRM.spec.ts` | "OrangeHRM Test" — a full **create → search → delete** employee flow on the OrangeHRM open-source demo: logs in as `Admin`/`admin123` via `getByRole`, adds an employee (first/last name plus an Employee Id located with the `//label[text()="Employee Id"]/following::input` axis), asserts the `Successfully Saved` toast, searches that employee back up by id, selects its row checkbox (`//i[...oxd-checkbox-input-icon]`), deletes via `Delete Selected` → `Yes, Delete`, and asserts `Successfully Deleted` |
 | `qaProfileForm.spec.ts` | "QA Profile form" — fills out a longer profile form on The Testing Academy practice page (`https://app.thetestingacademy.com/playwright/tables/practice#page`) — enters the first/last name by test id (`first-name`, `last-name`), picks a gender (`gender-male`), chooses years of experience (`years-experience` test-id click plus `selectOption('#years-experience', '2')`), fills the date via `getByRole('textbox', { name: 'date' })`, picks a profession (`profession-automation`), ticks the "Selenium Webdriver" checkbox by role, chooses a continent (`continent-asia`), switches a tab (`tab-navigation`), and clicks `Save profile` — then asserts the `#submission-output` block is visible and that its JSON contains `"firstName": "aman"` before pausing |
+| `Automate_AppliTools.spec.ts` | "Automate AppliTool Test case" — login plus table arithmetic on the Applitools demo (`https://demo.applitools.com/`) — fills the username/password textboxes by accessible name, clicks `#log-in`, asserts the URL is `app.html`, then reads every amount cell with `td:last-child` + `allTextContents()`, strips currency formatting (`amount.replace(/[^0-9.-]/g, '')`), sums the values with `parseFloat`, and asserts the total is `1996.22` using `toBeCloseTo` before pausing |
+| `Automate_Hover_Menu.spec.ts` | "Automate Hover Menu" on The Testing Academy hover widget (`https://app.thetestingacademy.com/playwright/widgets/hover-menu`) — hovers the `nav-add-ons` test id to open its menu, then clicks the `test-id-Wifi` item and pauses |
+| `Automate_Profile_Pic.spec.ts` | "Automate profile pic update on TTA" — reuses a session with `test.use({ storageState: './tta-user-session.json' })`, opens `https://app.thetestingacademy.com/student/my-process`, scrolls to and clicks `Settings`, asserts the URL is `.../student/settings`, then uploads the local `profile_pic.jpeg` through `input[type="file"]` with `setInputFiles()` and asserts the input is still attached |
+| `Selector_Hub.spec.ts` | SelectorsHub practice page (`https://selectorshub.com/xpath-practice-page/`) — a `test.describe('selector hub page')` with a `beforeEach` navigation, then "shadow dom handling" fills `getByTitle('user name field')` and `getByPlaceholder('Enter pizza name')` normally, and reaches the **closed** shadow DOM fields the only way possible: pressing `Tab` to move focus and typing with `page.keyboard.type()` (a phone number, then a password after two more Tabs), before pausing |
+| `TTALogin-Session.ts` | Standalone raw-library script (not a spec) — logs into `https://app.thetestingacademy.com/login` with `TTA_USER` / `TTA_PASS` from `.env`, clicks the `formButtonPrimary` submit button, waits for the `/student/my-process` URL, and writes the authenticated state to `./tta-user-session.json` with `context.storageState({ path })` so `Automate_Profile_Pic.spec.ts` can skip the login UI |
 
-Run just the practice specs (the whole folder, all seven files):
+Run just the practice specs (the whole folder, all eleven files):
 
 ```bash
 npx playwright test tests/Practice_Test
@@ -196,22 +238,24 @@ npx playwright test tests/Practice_Test
 | `probe.cjs` | A standalone debugging script (not a spec) — drives the same iframe registration form as `tests/09_Frame_Iframe/iFrame_TestCase.spec.ts` headlessly, logs the radio-button element details with `evaluate()` and the submitted `#vehicle-output` HTML/text, then closes the browser |
 | `Utils/CustomReporter.ts` | The custom TTA (The Testing Academy) HTML reporter — a real-time `Reporter` implementation that writes a self-refreshing report to `tta-report/report_<runId>.html` (see Reporting below) |
 | `template/template.spec.ts` | A starter spec scaffold — imports `test`/`expect`/`Locator`, opens a page and calls `page.pause()`, ready to be copied when beginning a new test |
-| `.envexample` | Template for the local environment file — lists the credential keys the session-storage script expects: `VWO_USER` and `VWO_PASS`. Copy it to `.env` and fill in real values (`.env` itself is gitignored) |
-| `.env` (local, not committed) | Real credentials consumed by `tests/04_Session_Storage/SessionStorage.ts` via `dotenv` |
+| `.envexample` | Template for the local environment file — lists the credential keys the scripts expect: `VWO_USER` / `VWO_PASS` for `SessionStorage.ts` and `TTA_USER` / `TTA_PASS` for `tests/Practice_Test/TTALogin-Session.ts`. Copy it to `.env` and fill in real values (`.env` itself is gitignored) |
+| `.env` (local, not committed) | Real credentials consumed by `tests/04_Session_Storage/SessionStorage.ts` and `tests/Practice_Test/TTALogin-Session.ts` via `dotenv` |
+| `tests/Practice_Test/profile_pic.jpeg` | The profile photo fixture uploaded by `Automate_Profile_Pic.spec.ts` (`setInputFiles`) |
 | `user-session.json` | Generated auth state written by `SessionStorage.ts` (`storageState`) and consumed by the session-reuse specs. Not committed — it contains live session cookies |
+| `tta-user-session.json` | Generated auth state written by `tests/Practice_Test/TTALogin-Session.ts` and consumed by `Automate_Profile_Pic.spec.ts`. Not committed — it contains live session cookies |
 | `allure-results/` | Generated raw Allure results, written by the `allure-playwright` reporter on each run. Not committed |
 | `allure-report/` | Generated Allure HTML report (created by `allure generate`). Not committed |
 | `tta-report/` | Generated output of `Utils/CustomReporter.ts` — timestamped HTML reports, history page, and captured screenshots/videos/traces. Not committed |
 | `playwright.config.ts` | Test runner configuration (see below) |
-| `package.json` | Project metadata, scripts, and dependencies — dev: `@playwright/test`, `@types/node`, `allure-playwright`; runtime: `allure-commandline`, `dotenv` |
-| `.gitignore` | Excludes `node_modules/`, `test-results/`, `playwright-report/`, Playwright cache/auth folders, `.env`, and the generated `user-session.json` / `allure-results/` / `tta-report/` outputs from version control |
+| `package.json` | Project metadata, scripts, and dependencies — dev: `@playwright/test`, `@types/node`, `allure-playwright`; runtime: `allure-commandline`, `dotenv`, `path` |
+| `.gitignore` | Excludes `node_modules/`, `test-results/`, `playwright-report/`, Playwright cache/auth folders, `.env`, and the generated `user-session.json` / `tta-user-session.json` / `allure-results/` / `tta-report/` outputs from version control |
 
 ## Specs vs. Standalone Scripts
 
 The `tests/` folder mixes two different styles, and it matters when you run them:
 
 - **Spec files** (`*.spec.ts`) are Playwright Test files — they import `test`/`expect` from `@playwright/test` and are discovered and executed by the test runner (`npx playwright test`).
-- **Standalone scripts** (`normal_pw.ts`, `multiple_context.ts`, `BCP.spec.ts`, and `04_Session_Storage/SessionStorage.ts`) use the raw Playwright library directly. They are *not* picked up by `npx playwright test`, because the runner only matches spec files by default. They do their work at the top level (calling `run()` / `multiUserTest()` / `saveSession()` on load) and are meant to be executed directly with a TypeScript-capable Node runtime.
+- **Standalone scripts** (`normal_pw.ts`, `multiple_context.ts`, `BCP.spec.ts`, `04_Session_Storage/SessionStorage.ts`, and `Practice_Test/TTALogin-Session.ts`) use the raw Playwright library directly. They are *not* picked up by `npx playwright test`, because the runner only matches spec files by default. They do their work at the top level (calling `run()` / `multiUserTest()` / `saveSession()` on load) and are meant to be executed directly with a TypeScript-capable Node runtime.
 
 > Note: `BCP.spec.ts` carries the `.spec.ts` extension but is written as a raw script. It is excluded from the default `npx playwright test` run via the config's `testIgnore`, so it can be executed standalone without the runner picking it up.
 
@@ -220,6 +264,7 @@ Both standalone scripts launch a visible browser (`headless: false`) and clean u
 - `normal_pw.ts` and `BCP.spec.ts` close the page, then the context, then the browser — the recommended reverse order.
 - `multiple_context.ts` is browser-first rather than page-first: one browser, two contexts, two pages, a `console.log` after each navigation to show both users are on the page simultaneously.
 - `SessionStorage.ts` saves the storage state first, then closes the browser (the context and page are torn down with it).
+- `Practice_Test/TTALogin-Session.ts` logs in, waits for the post-login dashboard URL, writes `tta-user-session.json`, then closes the browser.
 
 ## Test Configuration
 
@@ -285,6 +330,8 @@ npx playwright test tests/09_Frame_Iframe
 npx playwright test tests/10_Keyboard_Hover_Drag_Drop_Calender
 npx playwright test tests/11_JS_Alerts
 npx playwright test tests/12_Handle_SVG
+npx playwright test tests/13_Shadow_DOM
+npx playwright test tests/14_FileUpload
 ```
 
 Run a single spec file:
@@ -321,9 +368,10 @@ node tests/01_Basics/normal_pw.ts
 node tests/01_Basics/multiple_context.ts
 node tests/01_Basics/BCP.spec.ts
 node tests/04_Session_Storage/SessionStorage.ts
+node tests/Practice_Test/TTALogin-Session.ts
 ```
 
-`SessionStorage.ts` reads `VWO_USER` / `VWO_PASS` from a local `.env` file (copy `.envexample` to `.env` and fill it in first) and writes the authenticated `user-session.json` that the session-reuse specs depend on.
+`SessionStorage.ts` reads `VWO_USER` / `VWO_PASS` from a local `.env` file (copy `.envexample` to `.env` and fill it in first) and writes the authenticated `user-session.json` that the session-reuse specs depend on. `TTALogin-Session.ts` does the same for The Testing Academy — it reads `TTA_USER` / `TTA_PASS` and writes `tta-user-session.json`, which `tests/Practice_Test/Automate_Profile_Pic.spec.ts` loads.
 
 ## Concepts Covered
 
@@ -396,4 +444,16 @@ node tests/04_Session_Storage/SessionStorage.ts
 | HTTP basic auth | `tests/11_JS_Alerts/Basic_Auth.spec.ts` |
 | Locating and clicking SVG elements | `tests/12_Handle_SVG/SVG_TestCase.spec.ts`, `tests/12_Handle_SVG/SVG_Advance_TestCase.spec.ts` (`page.locator('svg')`, `#circle-red`) |
 | Reading SVG attributes | `tests/12_Handle_SVG/SVG_Advance_TestCase.spec.ts` (`.bar` → `getAttribute('data-quarter')` / `getAttribute('height')`) |
+| Clicking a region on an interactive SVG map | `tests/12_Handle_SVG/SVG_Advance_Map_TC.spec.ts`, `tests/12_Handle_SVG/SVG_Advance_Map_TC.Optimized.spec.ts` (`.all()`, `getAttribute('class')`, `includes` / `endsWith`) |
+| Filtering SVG nodes in XPath with `name()` | `tests/12_Handle_SVG/SVG_Advance_Map_TC.spec.ts` (`*[name()='svg']`, `*[name()='path']`) |
+| Interacting inside Shadow DOM | `tests/13_Shadow_DOM/Shadow_DOM_TC.spec.ts` (`getByTestId` on a custom element, shadow-piercing locators) |
+| Nested shadow hosts | `tests/13_Shadow_DOM/Shadow_DOM_TC.spec.ts` (`nested-host`, `card-inside-*`) |
+| Hitting closed shadow DOM with the keyboard | `tests/Practice_Test/Selector_Hub.spec.ts` (`keyboard.press('Tab')`, `keyboard.type()`) |
+| Uploading a file from disk | `tests/14_FileUpload/FileUpload_TC.spec.ts`, `tests/14_FileUpload/Single_FileUpload_TC.spec.ts` (`path.resolve(__dirname, ...)`, `setInputFiles`) |
+| Uploading multiple files from disk | `tests/14_FileUpload/Multiple_FileUpload_Disk_TC.spec.ts` (`setInputFiles([file1, file2])`) |
+| Uploading in-memory files (no fixture on disk) | `tests/14_FileUpload/Multiple_FileUpload_TC.spec.ts` (`{ name, mimeType, buffer }`) |
+| Reusing a saved session to skip login | `tests/Practice_Test/TTALogin-Session.ts` (`storageState`), `tests/Practice_Test/Automate_Profile_Pic.spec.ts` (`test.use({ storageState })`) |
+| Uploading a profile picture | `tests/Practice_Test/Automate_Profile_Pic.spec.ts` (`input[type="file"]`, `toBeAttached`) |
+| Summing values from table cells | `tests/Practice_Test/Automate_AppliTools.spec.ts` (`allTextContents()`, `parseFloat`, `toBeCloseTo`) |
+| Navigating a hover menu by test id | `tests/Practice_Test/Automate_Hover_Menu.spec.ts` (`getByTestId('nav-add-ons').hover()`) |
 | Starter spec scaffold | `template/template.spec.ts` |

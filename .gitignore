@@ -10,6 +10,7 @@ node_modules/
 
 # Generated artifacts
 /user-session.json
+/tta-user-session.json
 /allure-results/
 /allure-report/
 /tta-report/
