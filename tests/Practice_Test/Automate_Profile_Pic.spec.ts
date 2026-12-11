@@ -10,15 +10,20 @@ test.use({
 
 test('Automate profile pic update on TTA', async ({ page }) => {
 
-    await page.goto(URL);
-    await page.getByText('Settings').scrollIntoViewIfNeeded();
+    await page.goto(URL);    await page.getByText('Settings').scrollIntoViewIfNeeded();
     await page.getByText('Settings').click();
 
     await expect(page).toHaveURL(
         'https://app.thetestingacademy.com/student/settings');
 
     const filePath = path.resolve(__dirname, 'profile_pic.jpeg');
-    await page.locator('input[type="file"]').setInputFiles(filePath);
-    await expect(page.locator('input[type="file"]')).toBeAttached();
+  await page.locator('input[type="file"]').setInputFiles(filePath);
+
+// Wait for the profile picture to update
+const profilePic = page.locator('main img');
+
+await expect(profilePic).toHaveAttribute('src', /^data:image\//);
+
+await page.pause();
 
 });
